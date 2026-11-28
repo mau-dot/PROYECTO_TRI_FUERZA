@@ -647,6 +647,201 @@
 
     @endif
 
+{{-- RESUMEN DE VERIFICACIONES ECONÓMICAS --}}
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+
+    <div class="card-body p-4">
+
+        <h5 class="fw-bold mb-3">
+
+            <i class="fa-solid fa-clipboard-check me-2"></i>
+            Verificación e informe técnico
+
+        </h5>
+
+        <p class="small text-body-secondary">
+
+            Verificaciones almacenadas correspondientes
+            a la decisión de inversión actual.
+
+        </p>
+
+        <div class="row g-3 mb-4">
+
+            @foreach ([
+                [
+                    'nombre' => 'Verificaciones guardadas',
+                    'valor' => $resumenVerificaciones['total'],
+                    'color' => 'text-body',
+                ],
+                [
+                    'nombre' => 'Coincidentes históricas',
+                    'valor' => $resumenVerificaciones['correctas'],
+                    'color' => 'text-success-emphasis',
+                ],
+                [
+                    'nombre' => 'Con diferencias',
+                    'valor' => $resumenVerificaciones['diferentes'],
+                    'color' => 'text-danger-emphasis',
+                ],
+                [
+                    'nombre' => 'Provisionales',
+                    'valor' => $resumenVerificaciones['provisionales'],
+                    'color' => 'text-warning-emphasis',
+                ],
+            ] as $tarjeta)
+
+                <div class="col-6 col-xl-3">
+
+                    <div class="border rounded-3 p-3 h-100">
+
+                        <div class="small text-body-secondary">
+
+                            {{ $tarjeta['nombre'] }}
+
+                        </div>
+
+                        <div class="fs-2 fw-bold {{ $tarjeta['color'] }}">
+
+                            {{ $tarjeta['valor'] }}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            @endforeach
+
+        </div>
+
+        @if ($ultimaVerificacion)
+
+            <div class="border rounded-3 p-3 mb-4">
+
+                <div class="d-flex justify-content-between
+                            align-items-center flex-wrap gap-2">
+
+                    <div>
+
+                        <div class="small text-body-secondary">
+
+                            Última verificación registrada
+
+                        </div>
+
+                        <h6 class="fw-bold mt-2 mb-1">
+
+                            {{ $ultimaVerificacion->calculo['alternativa'] }}
+
+                        </h6>
+
+                        <div class="small">
+
+                            Registro #{{ $ultimaVerificacion->id }}
+
+                            · {{ $ultimaVerificacion->created_at->format('d/m/Y H:i') }}
+
+                        </div>
+
+                    </div>
+
+                    <div class="fs-2 fw-bold {{ $ultimaVerificacion->coinciden_todos
+                        ? 'text-success-emphasis'
+                        : 'text-danger-emphasis' }}">
+
+                        {{ number_format((float) $ultimaVerificacion->porcentaje, 2) }} %
+
+                    </div>
+
+                </div>
+
+                <div class="mt-3">
+
+                    @if ($ultimaVerificacion->provisional)
+
+                        <span class="badge text-bg-warning">
+
+                            Provisional
+
+                        </span>
+
+                    @endif
+
+                    <span class="badge {{ $estadoVigencia === 'vigente'
+                        ? 'text-bg-success'
+                        : 'text-bg-warning' }}">
+
+                        {{ $etiquetasVigencia[$estadoVigencia]
+                            ?? 'No comprobable' }}
+
+                    </span>
+
+                </div>
+
+                <p class="small text-body-secondary mt-3">
+
+                    El porcentaje corresponde al registro histórico.
+                    La vigencia económica no sustituye la revisión
+                    independiente de cálculos y evidencias.
+
+                </p>
+
+                <a href="{{ route('economia.verificacion.detalle', $ultimaVerificacion) }}"
+                   class="btn btn-outline-success btn-sm">
+
+                    <i class="fa-solid fa-eye me-1"></i>
+                    Consultar última verificación
+
+                </a>
+
+            </div>
+
+        @else
+
+            <div class="alert alert-secondary">
+
+                Todavía no existen verificaciones guardadas
+                para la decisión actual.
+
+            </div>
+
+        @endif
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <a href="{{ route('economia.verificacion') }}"
+               class="btn btn-success">
+
+                <i class="fa-solid fa-list-check me-1"></i>
+                Verificar resultados
+
+            </a>
+
+            <a href="{{ route('economia.verificacion.historial') }}"
+               class="btn btn-outline-secondary">
+
+                <i class="fa-solid fa-clock-rotate-left me-1"></i>
+                Consultar historial
+
+            </a>
+
+            <a href="{{ route('economia.informe') }}"
+               class="btn btn-primary">
+
+                <i class="fa-solid fa-file-lines me-1"></i>
+                Generar informe técnico
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+
     {{-- ACCESOS RAPIDOS --}}
 
     <div class="card border-0 shadow-sm rounded-4 mb-4">
@@ -693,6 +888,24 @@
                         'icono' => 'fa-solid fa-chart-column',
                         'ruta' => 'economia.comparacion',
                     ],
+                    [
+                    'texto' => 'Verificación manual',
+                    'descripcion' => 'Comparación de cálculos manuales y automáticos',
+                    'icono' => 'fa-solid fa-list-check',
+                    'ruta' => 'economia.verificacion',
+                ],
+                [
+                    'texto' => 'Historial de verificaciones',
+                    'descripcion' => 'Consulta de resultados almacenados',
+                    'icono' => 'fa-solid fa-clock-rotate-left',
+                    'ruta' => 'economia.verificacion.historial',
+                ],
+                [
+                    'texto' => 'Informe técnico',
+                    'descripcion' => 'Informe consolidado, impresión y PDF',
+                    'icono' => 'fa-solid fa-file-lines',
+                    'ruta' => 'economia.informe',
+                ],
                 ] as $herramienta)
 
                     <div class="col-md-6 col-xl-4">

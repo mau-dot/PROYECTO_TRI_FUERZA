@@ -94,5 +94,26 @@ Route::middleware('auth')->group(function () {
         Route::get('reemplazo', [Economia\EvaluacionController::class, 'reemplazo'])->name('reemplazo');
         // Comparación de alternativas y análisis incremental.
         Route::get('comparacion', [Economia\EvaluacionController::class, 'comparacion'])->name('comparacion');
+
+        // ===== FASE 8: VERIFICACIÓN E INFORME TÉCNICO =====
+
+        // Mostrar la pantalla de verificación manual.
+        Route::get( 'verificacion',Economia\VerificacionController::class)->name('verificacion');
+
+        // Procesar los resultados ingresados manualmente.
+        Route::post('verificacion',Economia\VerificacionController::class)->name('verificacion.comparar');
+
+        // Guardar el reporte de verificación económica.
+        Route::post( 'verificacion/guardar',Economia\VerificacionController::class)->name('verificacion.guardar');
+
+        // Historial de verificaciones económicas.
+        Route::get('verificacion/historial',[Economia\HistorialVerificacionController::class, 'index'])->name('verificacion.historial');
+
+        // Detalle de una verificación guardada.
+        Route::get( 'verificacion/historial/{verificacion}',[Economia\HistorialVerificacionController::class, 'show'])->name('verificacion.detalle');
+
+        // Informe técnico del componente económico.
+        Route::get('informe',Economia\InformeController::class)->name('informe');
+   
     });
 });

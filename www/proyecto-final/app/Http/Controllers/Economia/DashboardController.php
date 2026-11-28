@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Empresa;
 use App\Models\Periodo;
 use App\Models\Decision;
+use App\Models\VerificacionEconomica;
 use App\Services\Economia\Comparacion;
+use App\Services\Economia\VigenciaVerificacion;
 
 class DashboardController extends Controller
 {
@@ -14,21 +16,22 @@ class DashboardController extends Controller
     {
         $empresa = Empresa::actual();
         $periodo = Periodo::activo();
-
-        // Fase 6: datos del componente económico.
         $decision = Decision::actual();
 
+        // FASE 6: Datos económicos.
         $numAlternativas = $decision
             ? $decision->alternativas()->count()
             : 0;
 
-        // Fase 7: evaluación económica.
+        // FASE 7: Evaluación económica.
         $resultadoComparacion = null;
         $recomendada = null;
         $evaluacionRealizada = false;
-        $provisional = (bool) ($decision?->provisional ?? false);
 
-        // Comparar cuando existan alternativas registradas.
+        $provisional = (bool) (
+            $decision?->provisional ?? false
+        );
+
         if ($decision && $numAlternativas > 0) {
 
             $resultadoComparacion = Comparacion::evaluar(
@@ -38,18 +41,79 @@ class DashboardController extends Controller
                 true
             );
 
-            $recomendada = $resultadoComparacion['recomendada'];
+            $recomendada =
+                $resultadoComparacion['recomendada'];
 
-            $provisional = $resultadoComparacion['provisional'];
+            $provisional =
+                $resultadoComparacion['provisional'];
 
             $evaluacionRealizada = true;
+        }
+
+        $provisional = (bool) (
+            $decision
+            && ($provisional || ! $empresa || ! $periodo)
+        );
+
+        // FASE 8: Verificación e informe técnico.
+        $resumenVerificaciones = [
+            'total' => 0,
+            'correctas' => 0,
+            'diferentes' => 0,
+            'provisionales' => 0,
+        ];
+
+        $ultimaVerificacion = null;
+
+        $estadoVigencia = null;
+
+        $etiquetasVigencia =
+            VigenciaVerificacion::ETIQUETAS;
+
+        if ($decision) {
+
+            $consulta = VerificacionEconomica::query()
+                ->where('decision_id', $decision->id);
+
+            $resumenVerificaciones = [
+
+                'total' => (clone $consulta)->count(),
+
+                'correctas' => (clone $consulta)
+                    ->where('coinciden_todos', true)
+                    ->count(),
+
+                'diferentes' => (clone $consulta)
+                    ->where('completa', true)
+                    ->where('coinciden_todos', false)
+                    ->count(),
+
+                'provisionales' => (clone $consulta)
+                    ->where('provisional', true)
+                    ->count(),
+            ];
+
+            $ultimaVerificacion = (clone $consulta)
+                ->latest('id')
+                ->first();
+
+            if ($ultimaVerificacion) {
+
+                $estadoVigencia =
+                    VigenciaVerificacion::evaluar(
+                        $ultimaVerificacion,
+                        $decision,
+                        $empresa,
+                        $periodo
+                    );
+            }
         }
 
         // Avance del componente económico.
         $avance = [
             [
                 'texto' => 'Datos contables del periodo (módulo de Contabilidad)',
-                'hecho' => (bool) $periodo,
+                'hecho' => (bool) ($empresa && $periodo),
                 'fase' => 1,
             ],
             [
@@ -79,11 +143,42 @@ class DashboardController extends Controller
             ],
             [
                 'texto' => 'Comparación y alternativa recomendada',
-                'hecho' => $evaluacionRealizada && $numAlternativas >= 2,
+                'hecho' => $evaluacionRealizada
+                    && $numAlternativas >= 2,
                 'fase' => 7,
             ],
             [
-                'texto' => 'Verificación contra el cálculo manual',
+                'texto' => 'Herramienta de verificación contra el cálculo manual disponible',
+                'hecho' => true,
+                'fase' => 8,
+            ],
+            [
+                'texto' => 'Almacenamiento e historial de verificaciones disponibles',
+                'hecho' => true,
+                'fase' => 8,
+            ],
+            [
+                'texto' => 'Registro de verificación completo',
+                'hecho' => (bool) (
+                    $ultimaVerificacion?->completa
+                ),
+                'fase' => 8,
+            ],
+            [
+                'texto' => 'Última verificación sin diferencias y sin cambios económicos detectados',
+                'hecho' => $estadoVigencia === 'vigente'
+                    && (bool) (
+                        $ultimaVerificacion?->coinciden_todos
+                    ),
+                'fase' => 8,
+            ],
+            [
+                'texto' => 'Informe técnico disponible',
+                'hecho' => true,
+                'fase' => 8,
+            ],
+            [
+                'texto' => 'Validación independiente con datos reales y evidencias',
                 'hecho' => false,
                 'fase' => 8,
             ],
@@ -98,7 +193,11 @@ class DashboardController extends Controller
             'resultadoComparacion',
             'recomendada',
             'evaluacionRealizada',
-            'provisional'
+            'provisional',
+            'resumenVerificaciones',
+            'ultimaVerificacion',
+            'estadoVigencia',
+            'etiquetasVigencia'
         ));
     }
 }
