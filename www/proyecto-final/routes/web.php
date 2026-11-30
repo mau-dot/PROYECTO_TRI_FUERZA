@@ -61,7 +61,59 @@ Route::middleware('auth')->group(function () {
 
 
     // ===== MÓDULO DE ECONOMÍA =====
-    Route::prefix('economia')->name('economia.')->group(function () {
+        Route::prefix('economia')->name('economia.')->group(function () {
+
         Route::get('/', Economia\DashboardController::class)->name('dashboard');
+
+        // Decisión de inversión
+        Route::get('decision', [Economia\DecisionController::class, 'edit'])->name('decision.edit');
+        Route::put('decision', [Economia\DecisionController::class, 'update'])->name('decision.update');
+
+        // Alternativas de inversión
+        Route::post('alternativas/cargar-ejemplo', [Economia\AlternativaController::class, 'cargarEjemplo'])->name('alternativas.cargar-ejemplo');
+        Route::resource('alternativas', Economia\AlternativaController::class);
+
+        // Flujos de caja
+        Route::get('flujos', [Economia\CalculoController::class, 'flujos'])->name('flujos.index');
+
+        // Factores y equivalencias
+        Route::get('factores', [Economia\CalculoController::class, 'factores'])->name('factores');
+
+        // Depreciación
+        Route::get('depreciacion', [Economia\CalculoController::class, 'depreciacion'])->name('depreciacion');
+
+
+        // ===== FASE 7: EVALUACIÓN ECONÓMICA =====
+        // Indicadores económicos antes de impuestos.
+        Route::get('indicadores', [Economia\EvaluacionController::class, 'indicadores'])->name('indicadores');
+        // Evaluación después de impuestos.
+        Route::get('impuestos', [Economia\EvaluacionController::class, 'impuestos'])->name('impuestos');
+        // Determinación de la vida económica.
+        Route::get('vida-economica', [Economia\EvaluacionController::class, 'vidaEconomica'])->name('vida-economica');
+        // Análisis de retiro y reemplazo.
+        Route::get('reemplazo', [Economia\EvaluacionController::class, 'reemplazo'])->name('reemplazo');
+        // Comparación de alternativas y análisis incremental.
+        Route::get('comparacion', [Economia\EvaluacionController::class, 'comparacion'])->name('comparacion');
+
+        // ===== FASE 8: VERIFICACIÓN E INFORME TÉCNICO =====
+
+        // Mostrar la pantalla de verificación manual.
+        Route::get( 'verificacion',Economia\VerificacionController::class)->name('verificacion');
+
+        // Procesar los resultados ingresados manualmente.
+        Route::post('verificacion',Economia\VerificacionController::class)->name('verificacion.comparar');
+
+        // Guardar el reporte de verificación económica.
+        Route::post( 'verificacion/guardar',Economia\VerificacionController::class)->name('verificacion.guardar');
+
+        // Historial de verificaciones económicas.
+        Route::get('verificacion/historial',[Economia\HistorialVerificacionController::class, 'index'])->name('verificacion.historial');
+
+        // Detalle de una verificación guardada.
+        Route::get( 'verificacion/historial/{verificacion}',[Economia\HistorialVerificacionController::class, 'show'])->name('verificacion.detalle');
+
+        // Informe técnico del componente económico.
+        Route::get('informe',Economia\InformeController::class)->name('informe');
+   
     });
 });
