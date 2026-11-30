@@ -23,5 +23,8 @@ class DatabaseSeeder extends Seeder
             'password' => 'admin123',   // se encripta sola (cast "hashed")
             'is_admin' => true,
         ]);
+
+        // Caso Tienda Lilian: deja la base igual que la app al exportar (va al final).
+        $this->call(TiendaLilianSeeder::class);
     }
 }
