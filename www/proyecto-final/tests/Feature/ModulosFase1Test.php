@@ -56,8 +56,11 @@ class ModulosFase1Test extends TestCase
             ->assertOk()
             ->assertSee('Dashboard de Economía')
             ->assertSee('VPN · TIR · CAUE · B/C')
-            ->assertSee('Pronto');               // opción futura, marcada como pendiente
-    }
+            ->assertSee('Verificación manual')
+            ->assertSee('Informe técnico')
+            ->assertSee(route('economia.verificacion'))
+            ->assertSee(route('economia.informe'));
+            }
 
     public function test_el_inicio_enlaza_a_los_dos_modulos(): void
     {
