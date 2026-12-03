@@ -61,9 +61,46 @@
                 @endif
             </div>
         </div>
-    </div>
+    </div>  
 </div>
 
+@if ($resultados)
+@php
+    $d = fn (int $c) => \App\Support\Dinero::formato($c);
+    $g = $balance['grupos'];
+@endphp
 
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100 border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h6 class="fw-bold">Estado de resultados</h6>
+                <table class="table table-sm mb-2">
+                    <tr><td>Ventas</td><td class="text-end">{{ $d($resultados['secciones']['ventas']['total']) }}</td></tr>
+                    <tr><td>Costo de venta</td><td class="text-end">{{ $d($resultados['secciones']['costo']['total']) }}</td></tr>
+                    <tr><td>Utilidad bruta</td><td class="text-end">{{ $d($resultados['utilidad_bruta']) }}</td></tr>
+                    <tr><td>Utilidad de operación</td><td class="text-end">{{ $d($resultados['utilidad_operacion']) }}</td></tr>
+                    <tr class="fw-bold"><td>Utilidad neta</td><td class="text-end">{{ $d($resultados['utilidad_neta']) }}</td></tr>
+                </table>
+                <a href="{{ route('contabilidad.estados') }}" class="small">Ver estado de resultados</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100 border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h6 class="fw-bold">Balance general</h6>
+                <table class="table table-sm mb-2">
+                    <tr><td>Activo</td><td class="text-end">{{ $d($g['activo']['total']) }}</td></tr>
+                    <tr><td>Pasivo</td><td class="text-end">{{ $d($g['pasivo']['total']) }}</td></tr>
+                    <tr><td>Patrimonio</td><td class="text-end">{{ $d($g['patrimonio']['total']) }}</td></tr>
+                    <tr class="fw-bold"><td>Pasivo + patrimonio</td><td class="text-end">{{ $d($balance['pasivo_mas_patrimonio']) }}</td></tr>
+                </table>
+                <a href="{{ route('contabilidad.estados', ['estado' => 'balance']) }}" class="small">Ver balance general</a>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
 
 @endsection
