@@ -10,7 +10,6 @@ use App\Services\Economia\VerificacionManual;
 use App\Services\Economia\InformeTecnico;
 use App\Services\Economia\FuentesEconomicas;
 use App\Support\CatalogoBaseComercial;
-use App\Support\EconomiaProvisional;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\Evidencia;
 use App\Services\Economia\VigenciaVerificacion;
@@ -54,7 +53,7 @@ class ModulosFase8Test extends TestCase
 
     private function cargarEjemplo(): Decision
     {
-        EconomiaProvisional::cargar();
+        self::crearAlternativas();
 
         return Decision::actual();
     }
@@ -828,5 +827,90 @@ class ModulosFase8Test extends TestCase
             $historica['titulo']
         );
     }
+
+    
+    /**
+     * Prueba
+     */
+    private static function crearCosteos(): int
+    {
+        $costeos = [
+            ['Alternativa A: estantes metálicos nuevos', 12, [
+                ['mod', 'fijo', 'Reposición y orden de mercadería en estantes', 208, 'horas', 1.70, '420201'],
+                ['cif', 'fijo', 'Mantenimiento (pintura y tornillería)', 1, 'año', 40, null],
+                ['cif', 'fijo', 'Limpieza e insumos de los estantes', 12, 'meses', 5, null],
+                ['mpd', 'variable', 'Mercadería dañada por exhibición (merma)', 12, 'unidades', 3, '4101'],
+            ]],
+            ['Alternativa B: estantes metálicos usados', 10, [
+                ['mod', 'fijo', 'Reposición y orden de mercadería en estantes', 260, 'horas', 1.70, '420201'],
+                ['cif', 'fijo', 'Mantenimiento (soldadura, pintura y tornillería)', 1, 'año', 120, null],
+                ['cif', 'fijo', 'Limpieza e insumos de los estantes', 12, 'meses', 5, null],
+                ['mpd', 'variable', 'Mercadería dañada por exhibición (merma)', 36, 'unidades', 3, '4101'],
+            ]],
+            ['Alternativa C: estantes de madera a la medida', 12, [
+                ['mod', 'fijo', 'Reposición y orden de mercadería en estantes', 208, 'horas', 1.70, '420201'],
+                ['cif', 'fijo', 'Mantenimiento (barniz y reparaciones)', 1, 'año', 90, null],
+                ['cif', 'fijo', 'Limpieza e insumos de los estantes', 12, 'meses', 5, null],
+                ['mpd', 'variable', 'Mercadería dañada por exhibición (merma)', 24, 'unidades', 3, '4101'],
+            ]],
+        ];
+
+        $creados = 0;
+        foreach ($costeos as [$nombre, $volumen, $elementos]) {
+            if (\App\Models\Costeo::where('nombre', $nombre)->exists()) {
+                continue;
+            }
+            $costeo = \App\Models\Costeo::create([
+                'nombre' => $nombre, 'sistema' => 'estandar', 'unidad' => 'metro lineal de exhibición',
+                'volumen_anual' => $volumen, 'provisional' => true,
+            ]);
+            foreach ($elementos as [$elemento, $comportamiento, $concepto, $cantidad, $unidad, $costo, $codigo]) {
+                $costeo->elementos()->create([
+                    'elemento' => $elemento, 'comportamiento' => $comportamiento, 'concepto' => $concepto,
+                    'cantidad' => $cantidad, 'unidad_medida' => $unidad, 'costo_unitario' => $costo,
+                    'cuenta_id' => $codigo ? \App\Models\Cuenta::where('codigo', $codigo)->value('id') : null,
+                    'estimado' => true,
+                ]);
+            }
+            $creados++;
+        }
+
+        return $creados;
+    }
+
+
+    
+    /** Prueba */
+    private static function crearAlternativas(): int
+    {
+        self::crearCosteos();
+
+        $decision = \App\Models\Decision::actual() ?? \App\Models\Decision::create([
+            'titulo' => 'Renovar la estantería de la tienda', 'tmar' => 15, 'tasa_isr' => 25, 'provisional' => true,
+        ]);
+
+        $alternativas = [
+            // [nombre, inversión, vida útil, salvamento, beneficio anual]
+            ['Alternativa A: estantes metálicos nuevos', 1800, 10, 200, 1000],
+            ['Alternativa B: estantes metálicos usados', 900, 5, 50, 850],
+            ['Alternativa C: estantes de madera a la medida', 1200, 7, 100, 950],
+        ];
+
+        $creadas = 0;
+        foreach ($alternativas as [$nombre, $inversion, $vida, $salvamento, $beneficio]) {
+            if ($decision->alternativas()->where('nombre', $nombre)->exists()) {
+                continue;
+            }
+            $decision->alternativas()->create([
+                'nombre' => $nombre, 'inversion' => $inversion, 'vida_util' => $vida,
+                'valor_salvamento' => $salvamento, 'beneficio_anual' => $beneficio,
+                'costeo_id' => \App\Models\Costeo::where('nombre', $nombre)->value('id'), 'provisional' => true,
+            ]);
+            $creadas++;
+        }
+
+        return $creadas;
+    }
+
 
 }

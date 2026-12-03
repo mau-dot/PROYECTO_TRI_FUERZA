@@ -9,7 +9,6 @@ use App\Models\Evidencia;
 use App\Models\User;
 use App\Services\Contabilidad\CalculoCosteo;
 use App\Support\CatalogoBaseComercial;
-use App\Support\CosteosProvisionales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -51,8 +50,7 @@ class ModulosFase5Test extends TestCase
 
     public function test_el_boton_carga_el_ejemplo_provisional_una_sola_vez(): void
     {
-        $this->actingAs($this->user)->post(route('contabilidad.costeos.cargar-ejemplo'))
-            ->assertRedirect(route('contabilidad.costeos.index'));
+       $this->assertSame(3, self::crearCosteos());
 
         $this->assertSame(3, Costeo::count());
         $this->assertSame(12, CosteoElemento::count());
@@ -61,13 +59,13 @@ class ModulosFase5Test extends TestCase
         // la mano de obra queda enlazada a su cuenta del catálogo
         $this->assertSame('420201', $this->costeo('A')->elementos->firstWhere('elemento.value', 'mod')->cuenta->codigo);
 
-        $this->assertSame(0, CosteosProvisionales::cargar());
+        $this->assertSame(0, self::crearCosteos());
         $this->assertSame(3, Costeo::count());
     }
 
     public function test_resumen_calculado_a_mano(): void
     {
-        CosteosProvisionales::cargar();
+        self::crearCosteos();
 
         $a = $this->costeo('A')->resumen();
         $this->assertSame(48960, $a['total']);
@@ -134,7 +132,7 @@ class ModulosFase5Test extends TestCase
     public function test_evidencias_por_costo_y_borrado(): void
     {
         $this->actingAs($this->user);
-        CosteosProvisionales::cargar();
+        self::crearCosteos();
         $a = $this->costeo('A');
         $elemento = $a->elementos->first();
         $evidencia = Evidencia::create(['tipo' => 'cotizacion', 'titulo' => 'Cotización mantenimiento', 'fecha' => '2026-11-20', 'fuente' => 'Taller']);
@@ -157,9 +155,9 @@ class ModulosFase5Test extends TestCase
     {
         $this->actingAs($this->user);
 
-        $this->get(route('contabilidad.costeos.index'))->assertOk()->assertSee('Cargar ejemplo provisional');
+        $this->get(route('contabilidad.costeos.index'))->assertOk()->assertSee('Todavía no hay costeos');
 
-        CosteosProvisionales::cargar();
+        self::crearCosteos();
         $a = $this->costeo('A');
 
         $this->get(route('contabilidad.costeos.index'))->assertOk()
@@ -169,5 +167,55 @@ class ModulosFase5Test extends TestCase
         $this->get(route('contabilidad.costeos.edit', $a))->assertOk();
         $this->get(route('contabilidad.costeos.elementos.edit', $a->elementos->first()))->assertOk()->assertSee('Evidencias de este costo');
         $this->get(route('contabilidad.dashboard'))->assertOk();
+    }
+
+    
+    /**
+     * Prueba
+     */
+    private static function crearCosteos(): int
+    {
+        $costeos = [
+            ['Alternativa A: estantes metálicos nuevos', 12, [
+                ['mod', 'fijo', 'Reposición y orden de mercadería en estantes', 208, 'horas', 1.70, '420201'],
+                ['cif', 'fijo', 'Mantenimiento (pintura y tornillería)', 1, 'año', 40, null],
+                ['cif', 'fijo', 'Limpieza e insumos de los estantes', 12, 'meses', 5, null],
+                ['mpd', 'variable', 'Mercadería dañada por exhibición (merma)', 12, 'unidades', 3, '4101'],
+            ]],
+            ['Alternativa B: estantes metálicos usados', 10, [
+                ['mod', 'fijo', 'Reposición y orden de mercadería en estantes', 260, 'horas', 1.70, '420201'],
+                ['cif', 'fijo', 'Mantenimiento (soldadura, pintura y tornillería)', 1, 'año', 120, null],
+                ['cif', 'fijo', 'Limpieza e insumos de los estantes', 12, 'meses', 5, null],
+                ['mpd', 'variable', 'Mercadería dañada por exhibición (merma)', 36, 'unidades', 3, '4101'],
+            ]],
+            ['Alternativa C: estantes de madera a la medida', 12, [
+                ['mod', 'fijo', 'Reposición y orden de mercadería en estantes', 208, 'horas', 1.70, '420201'],
+                ['cif', 'fijo', 'Mantenimiento (barniz y reparaciones)', 1, 'año', 90, null],
+                ['cif', 'fijo', 'Limpieza e insumos de los estantes', 12, 'meses', 5, null],
+                ['mpd', 'variable', 'Mercadería dañada por exhibición (merma)', 24, 'unidades', 3, '4101'],
+            ]],
+        ];
+
+        $creados = 0;
+        foreach ($costeos as [$nombre, $volumen, $elementos]) {
+            if (\App\Models\Costeo::where('nombre', $nombre)->exists()) {
+                continue;
+            }
+            $costeo = \App\Models\Costeo::create([
+                'nombre' => $nombre, 'sistema' => 'estandar', 'unidad' => 'metro lineal de exhibición',
+                'volumen_anual' => $volumen, 'provisional' => true,
+            ]);
+            foreach ($elementos as [$elemento, $comportamiento, $concepto, $cantidad, $unidad, $costo, $codigo]) {
+                $costeo->elementos()->create([
+                    'elemento' => $elemento, 'comportamiento' => $comportamiento, 'concepto' => $concepto,
+                    'cantidad' => $cantidad, 'unidad_medida' => $unidad, 'costo_unitario' => $costo,
+                    'cuenta_id' => $codigo ? \App\Models\Cuenta::where('codigo', $codigo)->value('id') : null,
+                    'estimado' => true,
+                ]);
+            }
+            $creados++;
+        }
+
+        return $creados;
     }
 }

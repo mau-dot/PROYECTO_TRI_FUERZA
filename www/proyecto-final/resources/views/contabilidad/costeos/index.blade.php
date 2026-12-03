@@ -26,18 +26,6 @@
                 (mercadería, mano de obra, costos indirectos y gastos), separado en <strong>fijo</strong> y <strong>variable</strong>.
                 El costo total anual pasa después a los flujos de caja del módulo de Economía.
             </p>
-            <p class="text-body-secondary small">
-                Mientras llega la propuesta real de la tienda, pueden cargar un <strong>ejemplo provisional</strong>
-                (renovar la estantería: metálicos nuevos, metálicos usados o de madera a la medida). Todos sus datos quedan
-                marcados como <span class="badge text-bg-warning">Provisional</span> y <span class="badge text-bg-light">Estimado</span>.
-            </p>
-            <div class="d-flex gap-2 flex-wrap">
-                <form method="POST" action="{{ route('contabilidad.costeos.cargar-ejemplo') }}">
-                    @csrf
-                    <button class="btn btn-warning"><i class="fa-solid fa-flask me-1"></i>Cargar ejemplo provisional (estantes)</button>
-                </form>
-                <a href="{{ route('contabilidad.costeos.create') }}" class="btn btn-outline-secondary">Crear un costeo a mano</a>
-            </div>
         </div>
     </div>
 @else

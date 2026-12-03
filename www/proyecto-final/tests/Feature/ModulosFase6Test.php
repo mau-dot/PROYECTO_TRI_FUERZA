@@ -11,7 +11,6 @@ use App\Services\Economia\Depreciacion;
 use App\Services\Economia\Factores;
 use App\Services\Economia\FlujosCaja;
 use App\Support\CatalogoBaseComercial;
-use App\Support\EconomiaProvisional;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -130,9 +129,7 @@ class ModulosFase6Test extends TestCase
     // PRUEBA 4: Datos provisionales y conexión con Contabilidad
     public function test_el_ejemplo_provisional_carga_decision_y_alternativas_enlazadas(): void
     {
-        $this->actingAs($this->user)
-            ->post(route('economia.alternativas.cargar-ejemplo'))
-            ->assertRedirect(route('economia.alternativas.index'));
+        $this->assertSame(3, self::crearAlternativas());
 
         $d = Decision::actual();
 
@@ -164,13 +161,13 @@ class ModulosFase6Test extends TestCase
         );
 
         // Comprobar que no se dupliquen los datos
-        $this->assertSame(0, EconomiaProvisional::cargar());
+        $this->assertSame(0, self::crearAlternativas());
     }
 
     // PRUEBA 5: Flujos de caja
     public function test_flujos_de_caja(): void
     {
-        EconomiaProvisional::cargar();
+        self::crearAlternativas();
 
         $f = FlujosCaja::generar(
             $this->alternativa('A')
@@ -287,7 +284,7 @@ class ModulosFase6Test extends TestCase
     {
         $this->actingAs($this->user);
 
-        EconomiaProvisional::cargar();
+        self::crearAlternativas();
 
         $a = $this->alternativa('A');
 
@@ -348,7 +345,7 @@ class ModulosFase6Test extends TestCase
 
         $this->get(route('economia.alternativas.index'))
             ->assertOk()
-            ->assertSee('Cargar ejemplo provisional');
+            ->assertSee('Todavía no hay alternativas');
 
         $this->get(route('economia.flujos.index'))
             ->assertRedirect(route('economia.decision.edit'));
@@ -357,7 +354,7 @@ class ModulosFase6Test extends TestCase
             ->assertOk()
             ->assertSee('6.1446');
 
-        EconomiaProvisional::cargar();
+        self::crearAlternativas();
 
         $a = $this->alternativa('A');
 
@@ -408,5 +405,89 @@ class ModulosFase6Test extends TestCase
         $this->get(route('economia.dashboard'))
             ->assertOk()
             ->assertSee('15 %');
+    }
+
+
+    
+    /**
+     * Prueba
+     */
+    private static function crearCosteos(): int
+    {
+        $costeos = [
+            ['Alternativa A: estantes metálicos nuevos', 12, [
+                ['mod', 'fijo', 'Reposición y orden de mercadería en estantes', 208, 'horas', 1.70, '420201'],
+                ['cif', 'fijo', 'Mantenimiento (pintura y tornillería)', 1, 'año', 40, null],
+                ['cif', 'fijo', 'Limpieza e insumos de los estantes', 12, 'meses', 5, null],
+                ['mpd', 'variable', 'Mercadería dañada por exhibición (merma)', 12, 'unidades', 3, '4101'],
+            ]],
+            ['Alternativa B: estantes metálicos usados', 10, [
+                ['mod', 'fijo', 'Reposición y orden de mercadería en estantes', 260, 'horas', 1.70, '420201'],
+                ['cif', 'fijo', 'Mantenimiento (soldadura, pintura y tornillería)', 1, 'año', 120, null],
+                ['cif', 'fijo', 'Limpieza e insumos de los estantes', 12, 'meses', 5, null],
+                ['mpd', 'variable', 'Mercadería dañada por exhibición (merma)', 36, 'unidades', 3, '4101'],
+            ]],
+            ['Alternativa C: estantes de madera a la medida', 12, [
+                ['mod', 'fijo', 'Reposición y orden de mercadería en estantes', 208, 'horas', 1.70, '420201'],
+                ['cif', 'fijo', 'Mantenimiento (barniz y reparaciones)', 1, 'año', 90, null],
+                ['cif', 'fijo', 'Limpieza e insumos de los estantes', 12, 'meses', 5, null],
+                ['mpd', 'variable', 'Mercadería dañada por exhibición (merma)', 24, 'unidades', 3, '4101'],
+            ]],
+        ];
+
+        $creados = 0;
+        foreach ($costeos as [$nombre, $volumen, $elementos]) {
+            if (\App\Models\Costeo::where('nombre', $nombre)->exists()) {
+                continue;
+            }
+            $costeo = \App\Models\Costeo::create([
+                'nombre' => $nombre, 'sistema' => 'estandar', 'unidad' => 'metro lineal de exhibición',
+                'volumen_anual' => $volumen, 'provisional' => true,
+            ]);
+            foreach ($elementos as [$elemento, $comportamiento, $concepto, $cantidad, $unidad, $costo, $codigo]) {
+                $costeo->elementos()->create([
+                    'elemento' => $elemento, 'comportamiento' => $comportamiento, 'concepto' => $concepto,
+                    'cantidad' => $cantidad, 'unidad_medida' => $unidad, 'costo_unitario' => $costo,
+                    'cuenta_id' => $codigo ? \App\Models\Cuenta::where('codigo', $codigo)->value('id') : null,
+                    'estimado' => true,
+                ]);
+            }
+            $creados++;
+        }
+
+        return $creados;
+    }
+
+    
+    /**Prueba */
+    private static function crearAlternativas(): int
+    {
+        self::crearCosteos();
+
+        $decision = \App\Models\Decision::actual() ?? \App\Models\Decision::create([
+            'titulo' => 'Renovar la estantería de la tienda', 'tmar' => 15, 'tasa_isr' => 25, 'provisional' => true,
+        ]);
+
+        $alternativas = [
+            // [nombre, inversión, vida útil, salvamento, beneficio anual]
+            ['Alternativa A: estantes metálicos nuevos', 1800, 10, 200, 1000],
+            ['Alternativa B: estantes metálicos usados', 900, 5, 50, 850],
+            ['Alternativa C: estantes de madera a la medida', 1200, 7, 100, 950],
+        ];
+
+        $creadas = 0;
+        foreach ($alternativas as [$nombre, $inversion, $vida, $salvamento, $beneficio]) {
+            if ($decision->alternativas()->where('nombre', $nombre)->exists()) {
+                continue;
+            }
+            $decision->alternativas()->create([
+                'nombre' => $nombre, 'inversion' => $inversion, 'vida_util' => $vida,
+                'valor_salvamento' => $salvamento, 'beneficio_anual' => $beneficio,
+                'costeo_id' => \App\Models\Costeo::where('nombre', $nombre)->value('id'), 'provisional' => true,
+            ]);
+            $creadas++;
+        }
+
+        return $creadas;
     }
 }

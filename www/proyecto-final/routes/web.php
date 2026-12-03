@@ -44,7 +44,6 @@ Route::middleware('auth')->group(function () {
 
         
         // sistema de costos
-        Route::post('costeos/cargar-ejemplo', [Contabilidad\CosteoController::class, 'cargarEjemplo'])->name('costeos.cargar-ejemplo');
         Route::post('costeos/{costeo}/elementos', [Contabilidad\CosteoController::class, 'guardarElemento'])->name('costeos.elementos.store');
         Route::get('costeos/elementos/{elemento}/editar', [Contabilidad\CosteoController::class, 'editarElemento'])->name('costeos.elementos.edit');
         Route::put('costeos/elementos/{elemento}', [Contabilidad\CosteoController::class, 'actualizarElemento'])->name('costeos.elementos.update');
@@ -70,7 +69,6 @@ Route::middleware('auth')->group(function () {
         Route::put('decision', [Economia\DecisionController::class, 'update'])->name('decision.update');
 
         // Alternativas de inversión
-        Route::post('alternativas/cargar-ejemplo', [Economia\AlternativaController::class, 'cargarEjemplo'])->name('alternativas.cargar-ejemplo');
         Route::resource('alternativas', Economia\AlternativaController::class);
 
         // Flujos de caja

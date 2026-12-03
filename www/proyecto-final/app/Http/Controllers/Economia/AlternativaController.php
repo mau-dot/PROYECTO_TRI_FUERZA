@@ -7,7 +7,7 @@ use App\Http\Requests\Economia\AlternativaRequest;
 use App\Models\Alternativa;
 use App\Models\Costeo;
 use App\Models\Decision;
-use App\Support\EconomiaProvisional;
+
 
 class AlternativaController extends Controller
 {
@@ -29,20 +29,7 @@ class AlternativaController extends Controller
         );
     }
 
-    /** Carga los datos provisionales de prueba. */
-    public function cargarEjemplo()
-    {
-        $n = EconomiaProvisional::cargar();
 
-        return redirect()
-            ->route('economia.alternativas.index')
-            ->with(
-                $n ? 'success' : 'info',
-                $n
-                    ? "Se cargaron $n alternativas provisionales. Reemplácenlas con la propuesta real."
-                    : 'El ejemplo ya estaba cargado.'
-            );
-    }
 
     /** Muestra el formulario de una nueva alternativa. */
     public function create()

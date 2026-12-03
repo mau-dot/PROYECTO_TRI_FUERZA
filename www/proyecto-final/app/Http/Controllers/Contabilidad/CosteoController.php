@@ -11,7 +11,7 @@ use App\Http\Requests\Contabilidad\CosteoRequest;
 use App\Models\Costeo;
 use App\Models\CosteoElemento;
 use App\Models\Cuenta;
-use App\Support\CosteosProvisionales;
+
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,15 +36,6 @@ class CosteoController extends Controller
             'masBarato' => $masBarato,
             'elementos' => ElementoCosto::cases(),
         ]);
-    }
-
-    /** Boton "Cargar ejemplo provisional" */
-    public function cargarEjemplo()
-    {
-        $n = CosteosProvisionales::cargar();
-
-        return redirect()->route('contabilidad.costeos.index')
-            ->with($n ? 'success' : 'info', $n ? "Se cargaron $n costeos provisionales (estantes). Reemplácenlos con los datos reales." : 'El ejemplo ya estaba cargado.');
     }
 
     public function create()
