@@ -2,13 +2,16 @@
 
 namespace App\Filament\Widgets;
 
+use App\Models\Alternativa;
+use App\Models\Cuenta;
+use App\Models\Evidencia;
+use App\Models\Partida;
 use App\Models\User;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
 /**
- * Tarjetas del escritorio de /admin. Aquí se irán agregando
- * los totales de contabilidad y economía (cuentas, partidas, alternativas...).
+ * Tarjetas del escritorio de /admin: usuarios y totales de contabilidad y economía.
  */
 class ResumenUsuarios extends StatsOverviewWidget
 {
@@ -17,12 +20,12 @@ class ResumenUsuarios extends StatsOverviewWidget
     protected function getStats(): array
     {
         return [
-            Stat::make('Usuarios registrados', User::count())
-                ->icon('heroicon-o-users'),
-            Stat::make('Administradores', User::where('is_admin', true)->count())
-                ->icon('heroicon-o-shield-check'),
-            Stat::make('Nuevos en los últimos 7 días', User::where('created_at', '>=', now()->subDays(7))->count())
-                ->icon('heroicon-o-user-plus'),
+            Stat::make('Usuarios registrados', User::count()),
+            Stat::make('Administradores', User::where('is_admin', true)->count()),
+            Stat::make('Cuentas del catálogo', Cuenta::count()),
+            Stat::make('Partidas registradas', Partida::count()),
+            Stat::make('Evidencias', Evidencia::count()),
+            Stat::make('Alternativas de inversión', Alternativa::count()),
         ];
     }
 }

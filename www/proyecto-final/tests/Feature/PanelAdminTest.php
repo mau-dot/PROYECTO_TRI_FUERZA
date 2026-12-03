@@ -148,4 +148,14 @@ class PanelAdminTest extends TestCase
 
         $this->assertGuest();
     }
+
+    public function test_admin_ve_las_tablas_de_contabilidad_y_economia(): void
+    {
+        $this->seed(\Database\Seeders\TiendaLilianSeeder::class);
+        $this->actingAs(User::firstWhere('is_admin', true));
+
+        foreach (['cuentas', 'partidas', 'costeos', 'alternativas', 'evidencias'] as $tabla) {
+            $this->get("/admin/{$tabla}")->assertOk();
+        }
+    }
 }
