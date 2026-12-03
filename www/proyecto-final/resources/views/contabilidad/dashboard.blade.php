@@ -64,23 +64,6 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4">
-    <div class="card-body p-4">
-        <h5 class="fw-bold mb-3">Avance del componente contable</h5>
-        <ul class="list-group list-group-flush">
-            @foreach ($avance as $paso)
-                <li class="list-group-item d-flex align-items-center bg-transparent px-0">
-                    @if ($paso['hecho'])
-                        <i class="fa-solid fa-circle-check text-success fa-fw me-2"></i>
-                    @else
-                        <i class="fa-regular fa-circle text-body-tertiary fa-fw me-2"></i>
-                    @endif
-                    <span class="{{ $paso['hecho'] ? '' : 'text-body-secondary' }}">{{ $paso['texto'] }}</span>
-                    <span class="badge rounded-pill text-bg-light ms-auto">Fase {{ $paso['fase'] }}</span>
-                </li>
-            @endforeach
-        </ul>
-    </div>
-</div>
+
 
 @endsection

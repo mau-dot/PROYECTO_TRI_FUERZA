@@ -39,38 +39,6 @@
                 @endunless
             </p>
 
-            <p class="text-body-secondary small">
-                Mientras llega la propuesta real, pueden cargar un
-                <strong>ejemplo provisional</strong>:
-                la decisión (TMAR 15 %, ISR 25 %) y 3 alternativas
-                de estantes enlazadas a sus costeos.
-
-                Todo queda marcado como
-                <span class="badge text-bg-warning">Provisional</span>.
-            </p>
-
-            <div class="d-flex gap-2 flex-wrap">
-
-                <form method="POST"
-                      action="{{ route('economia.alternativas.cargar-ejemplo') }}">
-
-                    @csrf
-
-                    <button class="btn btn-warning">
-                        <i class="fa-solid fa-flask me-1"></i>
-                        Cargar ejemplo provisional (estantes)
-                    </button>
-
-                </form>
-
-                <a href="{{ $decision ? route('economia.alternativas.create') : route('economia.decision.edit') }}"
-                   class="btn btn-outline-secondary">
-
-                    {{ $decision ? 'Crear una alternativa a mano' : 'Registrar la decisión' }}
-
-                </a>
-
-            </div>
         </div>
     </div>
 
